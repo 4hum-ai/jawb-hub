@@ -89,11 +89,13 @@ const STEALTH_COPY = /\bstealth\b|navigator\.webdriver|automation (signals?|flag
 const STEALTH_CODE = /AutomationControlled|navigator\.webdriver/;
 // The API level at which jawbd installs `[capabilities] stealth = true`, a
 // Hub extension's level-2 stealth declaration (ADR 0034 decision item 9;
-// 4hum-ai/jawb#411, the core half). null while no jawbd does: jawbd's
-// Capabilities refuse an unknown key, so the Hub refuses the declaration too,
-// and a listing never names something jawb cannot install. Set it when the
-// core half of #411 ships.
-export const STEALTH_LEVEL = null;
+// 4hum-ai/jawb#411, core API level 102). A declared listing must set
+// min_api_level at or above it, so an older jawbd refuses the package by
+// level. Declaring ships no stealth of the extension's own: it lets jawb's
+// built-in level 2 apply during the extension's runs, only where a person
+// turned level 2 on for that profile and site. (null would mean no jawbd
+// installs the declaration, and the Hub would refuse it.)
+export const STEALTH_LEVEL = 102;
 
 export const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 

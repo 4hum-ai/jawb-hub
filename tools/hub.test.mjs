@@ -18,6 +18,7 @@ import {
   listingsJson,
   parseListing,
   sha,
+  STEALTH_LEVEL,
   untar,
   validDistPath,
   validId,
@@ -540,8 +541,13 @@ test("stealth must be declared, in a profile session, with a reason", () => {
   const listing = { id: "com.example.hello" };
   const files = (m, extra = {}) => new Map(Object.entries({ ...FILES(m), ...extra }).map(([k, v]) => [k, Buffer.from(v)]));
   const at = (m, level = 21, extra = {}) => checkPackage(files(m, extra), listing, "1.0.0", { stealthLevel: level }).problems.join("\n");
-  // Today no released jawbd installs the declaration: the Hub refuses it, naming #411.
-  assert.match(checkPackage(files(STEALTH()), listing, "1.0.0").problems.join("\n"), /core half of 4hum-ai\/jawb#411/);
+  // jawbd installs the declaration from API level 102 (#411): the default
+  // STEALTH_LEVEL lists a declared manifest at that level and refuses one below it.
+  assert.equal(STEALTH_LEVEL, 102);
+  assert.equal(checkPackage(files(STEALTH().replace("min_api_level = 21", "min_api_level = 102")), listing, "1.0.0").problems.join("\n"), "");
+  assert.match(checkPackage(files(STEALTH()), listing, "1.0.0").problems.join("\n"), /stealth needs min_api_level 102/);
+  // With no jawbd installing it (null), the Hub refuses it, naming #411.
+  assert.match(at(STEALTH(), null), /core half of 4hum-ai\/jawb#411/);
   assert.equal(at(STEALTH()), "");
   assert.match(at(STEALTH(), 300), /stealth needs min_api_level 300/);
   assert.match(at(STEALTH().replace(/^stealth = "Hides.*\n/m, "")), /needs a reason for `stealth`/);

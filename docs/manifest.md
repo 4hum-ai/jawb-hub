@@ -41,7 +41,7 @@ installs your extension.
 | `filesystem` | `"none"` | `"write:<relative dir>"`: the runner writes its report and files only under that directory, relative to where the user runs `jawb`. |
 | `network_domains` | `[]` | Reserved for API-tool extensions. |
 | `user_identity` | `false` | Reserved. |
-| `stealth` | `false` | `true` declares level-2 stealth: the extension hides automation signals (such as `navigator.webdriver` or a headless user agent). It needs a `"profile:<name>"` session and a reason, and works only where a person turned stealth on for that profile and site. CAPTCHA solving is never allowed. **Not listable yet:** no released jawb installs this key (4hum-ai/jawb#411), so the Hub refuses it until one does. See below. |
+| `stealth` | `false` | `true` declares level-2 stealth (hiding automation signals such as `navigator.webdriver` or a headless user agent). jawb's own stealth may then apply during the extension's runs, only where a person turned level 2 on for that profile and site; an extension that does not declare it never gets it. It needs `min_api_level = 102` or higher, a `"profile:<name>"` session and a reason. CAPTCHA solving is never allowed. See below. |
 
 ```toml
 [capabilities]
@@ -56,20 +56,30 @@ filesystem = "Screenshots and the report go under ./site-screens"
 ### Stealth
 
 Hiding automation signals is allowed only when declared (TERMS.md section
-2, item 4). An extension whose copy or `dist/` code hides automation signals
+2, item 4). jawb installs the declaration from API level 102
+(4hum-ai/jawb#411). Declaring does not run stealth code of the extension's
+own: it lets jawb's built-in level 2 apply while the extension runs, only on
+sites where a person turned level 2 on for that profile, never in incognito,
+never on a site on jawb's barrier denylist, and never on a purchase,
+download or sign-in page. jawb shows the declaration and its reason when the
+extension is installed. An extension whose copy or `dist/` code hides automation signals
 without `stealth = true` is refused. Describe what it does plainly: listing
 copy (the `purpose`, tool descriptions and README) that markets evasion,
 with words such as "bypass", "undetectable" or "evade", is refused for every
 extension, stealth or not.
 
 ```toml
+[extension]
+# ...
+min_api_level = 102
+
 [capabilities]
 browser_sessions = ["profile:work"]
 stealth = true
 
 [capabilities.why]
 browser_sessions = "The shop is read in the work profile"
-stealth = "Hides navigator.webdriver and the headless user agent, only where you turned stealth on"
+stealth = "Reads the shop with jawb's level 2, only where you turned it on for the work profile"
 ```
 
 ## `[limits]`

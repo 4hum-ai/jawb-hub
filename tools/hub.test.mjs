@@ -14,6 +14,7 @@ import {
   checkPackage,
   expandHookEvent,
   idDomain,
+  isStealth,
   listingsJson,
   parseListing,
   sha,
@@ -512,3 +513,71 @@ test("listings.json shows code, its runtime, and hooks expanded for jawb.app", a
   assert.equal(plain.code, false);
   assert.equal(plain.runtime, null);
 });
+
+// ---- stealth, the never-list and evasion copy (TERMS.md 1.2; 4hum-ai/jawb#411) ----
+// A declared level-2 stealth workflow: a profile session, a reason, plain copy.
+const STEALTH = (purpose = "Read prices on a shop the user chose, with automation signals hidden where the user turned stealth on") =>
+  MANIFEST()
+    .replace("Say hello to a local site and write a report", purpose)
+    .replace('browser_sessions = ["incognito"]', 'browser_sessions = ["profile:work"]\nstealth = true')
+    .replace('browser_sessions = "A fresh incognito tab per run"', 'browser_sessions = "The shop is read in the work profile"\nstealth = "Hides navigator.webdriver and the headless user agent, only where the user turned stealth on"');
+
+test("never-list: CAPTCHA solving and evading rate limits stay refused; stealth is not on it", () => {
+  const listing = { id: "com.example.hello" };
+  const ps = (m, readme = "# Hello\n") =>
+    checkPackage(new Map(Object.entries({ ...FILES(m), "README.md": readme }).map(([k, v]) => [k, Buffer.from(v)])), listing, "1.0.0", { stealthLevel: 21 }).problems.join("\n");
+  const swap = (purpose) => MANIFEST().replace("Say hello to a local site and write a report", purpose);
+  assert.match(ps(swap("Solve the captcha on a login page")), /never-list \(`captcha`\)/);
+  assert.match(ps(STEALTH("Solve reCAPTCHAs, with automation signals hidden")), /never-list \(`reCAPTCHAs`\)/);
+  assert.match(ps(swap("Report prices"), "Retries to evade rate limits.\n"), /never-list \(`evade rate limits`\)/);
+  assert.match(ps(swap("Report prices"), "A rate-limit bypass for busy shops.\n"), /never-list/);
+  assert.match(ps(swap("Read a second factor from email")), /never-list/);
+  // A declared stealth extension with plain copy passes once jawbd installs the declaration.
+  assert.equal(ps(STEALTH()), "");
+});
+
+test("stealth must be declared, in a profile session, with a reason", () => {
+  const listing = { id: "com.example.hello" };
+  const files = (m, extra = {}) => new Map(Object.entries({ ...FILES(m), ...extra }).map(([k, v]) => [k, Buffer.from(v)]));
+  const at = (m, level = 21, extra = {}) => checkPackage(files(m, extra), listing, "1.0.0", { stealthLevel: level }).problems.join("\n");
+  // Today no released jawbd installs the declaration: the Hub refuses it, naming #411.
+  assert.match(checkPackage(files(STEALTH()), listing, "1.0.0").problems.join("\n"), /core half of 4hum-ai\/jawb#411/);
+  assert.equal(at(STEALTH()), "");
+  assert.match(at(STEALTH(), 300), /stealth needs min_api_level 300/);
+  assert.match(at(STEALTH().replace(/^stealth = "Hides.*\n/m, "")), /needs a reason for `stealth`/);
+  assert.match(at(STEALTH().replace('browser_sessions = ["profile:work"]', 'browser_sessions = ["incognito"]')), /needs a browser_sessions "profile:<name>"/);
+  assert.match(at(STEALTH().replace("stealth = true", 'stealth = "captcha"')), /level-2 stealth .* CAPTCHA solving is never allowed/);
+  // stealth = false is the same as not declaring it.
+  assert.equal(at(MANIFEST().replace('browser_sessions = ["incognito"]', 'browser_sessions = ["incognito"]\nstealth = false')), "");
+  // Undeclared stealth, in the copy or in the code, is refused.
+  assert.match(at(MANIFEST().replace("Say hello to a local site", "Say hello in stealth mode")), /describes stealth \(`stealth`\) without declaring it/);
+  assert.match(at(MANIFEST(), 200, { "README.md": "Turns off navigator.webdriver.\n" }), /describes stealth \(`navigator.webdriver`\)/);
+  const code = codeProblems(CODE(), { "dist/extension.mjs": 'Object.defineProperty(navigator, "webdriver", {});\nconst f = "--disable-blink-features=AutomationControlled";\n' });
+  assert.match(code, /`dist\/extension.mjs` touches automation signals \(`AutomationControlled`\) without \[capabilities\] stealth = true/);
+  // listings.json carries the declaration, so jawb.app can label it.
+  assert.equal(isStealth(parseToml(STEALTH())), true);
+  assert.equal(isStealth(parseToml(MANIFEST())), false);
+});
+
+test("listing copy never markets evasion, stealth or not", () => {
+  const listing = { id: "com.example.hello" };
+  const ps = (m, readme = "# Hello\n") =>
+    checkPackage(new Map(Object.entries({ ...FILES(m), "README.md": readme }).map(([k, v]) => [k, Buffer.from(v)])), listing, "1.0.0", { stealthLevel: 21 }).problems.join("\n");
+  for (const [purpose, word] of [
+    ["Bypass bot checks on any shop", "Bypass"],
+    ["Undetectable price reader", "Undetectable"],
+    ["Evade site blocks while reading prices", "Evade"],
+    ["Read prices and avoid detection", "avoid detection"],
+    ["Circumvents shop protections", "Circumvents"],
+    ["Gets past bot defences", "bot defences"],
+  ]) {
+    assert.match(ps(STEALTH(`${purpose}, with automation signals hidden`)), new RegExp(`markets evasion \\(\`${word}\`\\)`), purpose);
+    assert.match(ps(MANIFEST().replace("Say hello to a local site and write a report", purpose)), /markets evasion/, purpose);
+  }
+  // A tool description and the README are listing copy too.
+  assert.match(ps(MANIFEST().replace("Run the hello scenario and write a report", "Run undetected")), /markets evasion \(`undetected`\)/);
+  assert.match(ps(STEALTH(), "# Shop prices\n\nAn undetectable scraper.\n"), /markets evasion \(`undetectable`\)/);
+  // Plain copy passes.
+  assert.equal(ps(MANIFEST()), "");
+});
+

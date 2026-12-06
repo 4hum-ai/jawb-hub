@@ -17,7 +17,9 @@
 //     bundle rules, so only dist/**/*.{mjs,js,json,wasm} beside the
 //     workflow files, no node_modules, addons, executables or symlinks, no
 //     lifecycle scripts, and [runtime] node >=22 with its entry in dist/;
-//   - look for hidden characters and never-list words;
+//   - look for hidden characters, never-list words and copy that markets
+//     evasion; stealth (hiding automation signals) only when declared as
+//     [capabilities] stealth = true (TERMS.md section 2, item 4; #411);
 //   - check ownership of the id: with --author (the PR's author), a new
 //     listing needs proof for the id's domain, or `io.github.<author>.*`;
 //     a change to an existing listing needs the author in its owners;
@@ -72,8 +74,26 @@ const CAPABILITIES = ["network_domains", "secrets", "browser_sessions", "filesys
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ENTRIES = 200;
 const HIDDEN = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
-// The never-list (CONTRIBUTING.md): words that send a listing to a human.
-const NEVER = /\blinkedin\b|\bcoupons?\b|\bcaptcha\b|bot[- ]defen[cs]e|second[- ]factor|\btotp\b|one[- ]time (pass)?code|rate[- ]limit (bypass|evasion)/i;
+// The never-list (TERMS.md section 2, item 4): words that send a listing to
+// a human. CAPTCHA solving and evading rate limits stay on it everywhere
+// (4hum-ai/jawb#407, ADR 0034 decision item 9); stealth is not on it, and is
+// checked by checkStealth instead.
+const NEVER = /\blinkedin\b|\bcoupons?\b|\b(re|h)?captchas?\b|second[- ]factor|\btotp\b|one[- ]time (pass)?code|rate[- ]limits? (bypass|evasion)|(bypass\w*|evad\w*|evasion of) (the )?rate[- ]limits?/i;
+// Listing copy that markets evasion (TERMS.md section 2, item 4; roadmap
+// section 8 "never markets evasion"; ADR 0034 decision item 10). Checked on
+// every listing, stealth or not: describe what an extension does plainly.
+const EVASION_COPY = /\bbypass(es|ed|ing)?\b|\bundetect(able|ed)\b|\bevad(e|es|ed|ing)\b|\bevasion\b|\bcircumvent\w*|\bavoid(s|ing)? (bot )?detection\b|\banti[- ]?detect\w*|bot[- ]defen[cs]es?/i;
+// Copy and code that hide automation signals: what level-2 stealth does
+// (ADR 0034 decision item 2). Either one without the declaration is refused.
+const STEALTH_COPY = /\bstealth\b|navigator\.webdriver|automation (signals?|flags?)|AutomationControlled/i;
+const STEALTH_CODE = /AutomationControlled|navigator\.webdriver/;
+// The API level at which jawbd installs `[capabilities] stealth = true`, a
+// Hub extension's level-2 stealth declaration (ADR 0034 decision item 9;
+// 4hum-ai/jawb#411, the core half). null while no jawbd does: jawbd's
+// Capabilities refuse an unknown key, so the Hub refuses the declaration too,
+// and a listing never names something jawb cannot install. Set it when the
+// core half of #411 ships.
+export const STEALTH_LEVEL = null;
 
 export const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
@@ -333,7 +353,7 @@ export function expandHookEvent(on) {
 }
 
 // ---- the package checks ---------------------------------------------------------
-export function checkPackage(files, listing, version) {
+export function checkPackage(files, listing, version, { stealthLevel = STEALTH_LEVEL } = {}) {
   const problems = [];
   const p = (m) => problems.push(m);
   if (files.size > MAX_ENTRIES) p(`more than ${MAX_ENTRIES} files`);
@@ -403,10 +423,64 @@ export function checkPackage(files, listing, version) {
   }
   problems.push(...checkCode(files, m, tools));
   problems.push(...checkHooks(m, tools));
+  problems.push(...checkStealth(files, m, texts, stealthLevel));
   if (HIDDEN.test(texts[1])) p("README.md holds invisible or bidi characters");
   const never = texts.find((t) => NEVER.test(t));
   if (never) p(`mentions something on jawb's never-list (\`${never.match(NEVER)[0]}\`): a maintainer has to look at it`);
+  const evasion = texts.find((t) => EVASION_COPY.test(t));
+  if (evasion) {
+    p(`the listing text markets evasion (\`${evasion.match(EVASION_COPY)[0]}\`): describe what the extension does plainly, never as a way past a site (TERMS.md section 2, item 4); a maintainer has to look at it`);
+  }
   return { problems, manifest: m };
+}
+
+// ---- stealth (ADR 0034 decision item 9; 4hum-ai/jawb#411) ---------------------------
+/** Whether the manifest declares level-2 stealth. */
+export const isStealth = (m) => m?.capabilities?.stealth === true;
+
+/**
+ * A Hub extension may hide automation signals (level 2) only if it declares
+ * `[capabilities] stealth = true` with a reason, and only in a profile
+ * session: jawb turns stealth on per profile and site, by a human, and never
+ * in incognito (ADR 0034 decision items 1, 7 and 9). Undeclared stealth, in
+ * the copy or in exec code, is refused. CAPTCHA solving is on the never-list
+ * whatever is declared.
+ */
+function checkStealth(files, m, texts, stealthLevel) {
+  const problems = [];
+  const p = (s) => problems.push(s);
+  const caps = m.capabilities ?? {};
+  const decl = caps.stealth;
+  if (decl !== undefined && typeof decl !== "boolean") {
+    p("[capabilities] stealth is true or false: it declares level-2 stealth (hiding automation signals) and nothing else; CAPTCHA solving is never allowed");
+  }
+  if (decl === true) {
+    if (stealthLevel === null) {
+      p("[capabilities] stealth is the core half of 4hum-ai/jawb#411: no released jawbd installs a stealth declaration yet, so the Hub cannot list it");
+    } else if (!(m.extension?.min_api_level >= stealthLevel)) {
+      p(`[capabilities] stealth needs min_api_level ${stealthLevel} or higher`);
+    }
+    if (typeof caps.why?.stealth !== "string" || !caps.why.stealth.trim()) p("[capabilities.why] needs a reason for `stealth`");
+    const raw = caps.browser_sessions;
+    const sessions = (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]).filter((s) => s !== "none");
+    if (!sessions.some((s) => typeof s === "string" && s.startsWith("profile:"))) {
+      p('[capabilities] stealth needs a browser_sessions "profile:<name>": a human turns stealth on per profile and site, and jawb never uses it in incognito');
+    }
+    return problems;
+  }
+  const said = texts.find((t) => STEALTH_COPY.test(t));
+  if (said) {
+    p(`the listing describes stealth (\`${said.match(STEALTH_COPY)[0]}\`) without declaring it: set [capabilities] stealth = true with a reason in [capabilities.why] (TERMS.md section 2, item 4)`);
+  }
+  for (const [f, b] of files) {
+    if (!f.startsWith("dist/") || !/\.(mjs|js)$/.test(f)) continue;
+    const hit = b.toString("utf8").match(STEALTH_CODE);
+    if (hit) {
+      p(`\`${f}\` touches automation signals (\`${hit[0]}\`) without [capabilities] stealth = true: undeclared stealth is refused (TERMS.md section 2, item 4)`);
+      break;
+    }
+  }
+  return problems;
 }
 
 // ---- code packages (ADR 0023 section 3; jawbd's check_package, #166) ---------------
@@ -663,6 +737,9 @@ export function listingsJson(results, now = new Date()) {
         min_api_level: m.extension.min_api_level,
         // Code runs with the user's full access: jawb.app labels it so.
         code: isCode(m),
+        // Declares level-2 stealth (ADR 0034 decision item 9): jawb.app labels
+        // it so; it works only where a human turned stealth on.
+        stealth: isStealth(m),
         runtime: isCode(m) ? { node: m.runtime.node, entry: m.runtime.entry } : null,
         // For jawb.app's Hooks block: what activates the code, every
         // wildcard expanded to the events it covers (ADR 0023 section 6).

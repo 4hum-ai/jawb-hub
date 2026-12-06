@@ -41,6 +41,7 @@ installs your extension.
 | `filesystem` | `"none"` | `"write:<relative dir>"`: the runner writes its report and files only under that directory, relative to where the user runs `jawb`. |
 | `network_domains` | `[]` | Reserved for API-tool extensions. |
 | `user_identity` | `false` | Reserved. |
+| `stealth` | `false` | `true` declares level-2 stealth: the extension hides automation signals (such as `navigator.webdriver` or a headless user agent). It needs a `"profile:<name>"` session and a reason, and works only where a person turned stealth on for that profile and site. CAPTCHA solving is never allowed. **Not listable yet:** no released jawb installs this key (4hum-ai/jawb#411), so the Hub refuses it until one does. See below. |
 
 ```toml
 [capabilities]
@@ -50,6 +51,25 @@ filesystem = "write:site-screens"
 [capabilities.why]
 browser_sessions = "Each page opens in a fresh incognito tab, with no sign-ins"
 filesystem = "Screenshots and the report go under ./site-screens"
+```
+
+### Stealth
+
+Hiding automation signals is allowed only when declared (TERMS.md section
+2, item 4). An extension whose copy or `dist/` code hides automation signals
+without `stealth = true` is refused. Describe what it does plainly: listing
+copy (the `purpose`, tool descriptions and README) that markets evasion,
+with words such as "bypass", "undetectable" or "evade", is refused for every
+extension, stealth or not.
+
+```toml
+[capabilities]
+browser_sessions = ["profile:work"]
+stealth = true
+
+[capabilities.why]
+browser_sessions = "The shop is read in the work profile"
+stealth = "Hides navigator.webdriver and the headless user agent, only where you turned stealth on"
 ```
 
 ## `[limits]`

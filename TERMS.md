@@ -1,11 +1,11 @@
 # jawb Hub listing terms
 
-Version 1.1, effective 2026-10-21 (1.0: 2026-10-07; 1.1 adds the takedown
-target for reports that are not security reports). These terms apply between 4hum, which
-operates jawb and jawb Hub ("we"), and anyone who submits or maintains a
-listing ("you", the publisher). They also tell people who install a listed
-extension what a listing means. Opening a listing pull request means you
-accept them.
+Version 1.2, published 2026-12-06 and effective 2027-01-05 under section 6
+(1.0: 2026-10-07; 1.1: 2026-10-21; section 8 lists what each changed).
+These terms apply between AI For Labs Inc., which operates jawb and jawb
+Hub ("we"), and anyone who submits or maintains a listing ("you", the
+publisher). They also tell people who install a listed extension what a
+listing means. Opening a listing pull request means you accept them.
 
 ## 1. What a listing is
 
@@ -35,9 +35,24 @@ You confirm that:
 4. **It is not on the never-list.** It does none of these:
    - LinkedIn data extraction or outreach;
    - coupon auto-applying at checkout;
-   - CAPTCHA solving, or evading rate limits or bot defences;
+   - CAPTCHA solving, by any means;
+   - evading rate limits, including retrying around a refusal such as
+     HTTP 429;
    - passing a second factor unattended;
    - loosening jawb's policy or safety checks.
+
+   Stealth (hiding automation signals, such as `navigator.webdriver` or a
+   headless user agent) is not on the never-list, under three conditions:
+   - **it is declared:** the manifest sets `[capabilities] stealth = true`,
+     with a true reason in `[capabilities.why]`. An extension that hides
+     automation signals without declaring it is refused;
+   - **a human turns it on:** it works only where a person has turned
+     stealth on for that profile and that site, the same switch jawb's own
+     stealth uses. It never turns itself on, and it does nothing more than
+     hide automation signals;
+   - **it is not marketed as evasion:** the listing, the `purpose`, the tool
+     descriptions and the README describe what it does plainly. They do not
+     present it as a way to bypass, evade or go undetected by a site.
 5. **It complies with the law, and with the terms of the sites and services
    it is built to use.**
 6. **You keep each listed version available** at its source, unchanged,
@@ -91,3 +106,14 @@ listing after a change takes effect means you accept the change.
 
 Use the "Report an extension" issue form, or a private vulnerability report
 for anything sensitive (see SECURITY.md).
+
+## 8. Revisions
+
+- **1.2 (published 2026-12-06, effective 2027-01-05):** names the
+  operator, AI For Labs Inc. Stealth (hiding automation signals) is allowed
+  when declared in the manifest and turned on by a human per profile and
+  site, and listing text may not market evasion (section 2, item 4).
+  CAPTCHA solving and evading rate limits stay on the never-list.
+- **1.1 (2026-10-21):** adds the 7-day takedown target for reports that are
+  not security reports.
+- **1.0 (2026-10-07):** first version.

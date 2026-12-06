@@ -113,7 +113,11 @@ The checks that apply:
   ([docs/manifest.md](docs/manifest.md#code-extensions)).
 - **Grants:** every grant has a reason in `[capabilities.why]`.
 - **Text:** no hidden or bidi characters in anything a model reads.
-- **Never-list:** nothing on it (TERMS.md).
+- **Never-list:** nothing on it (TERMS.md): no CAPTCHA solving, no
+  evading rate limits.
+- **Stealth:** hiding automation signals only with
+  `[capabilities] stealth = true` and a reason; copy never markets evasion
+  ("bypass", "undetectable", "evade") ([docs/manifest.md](docs/manifest.md#stealth)).
 
 ## Owning an id
 

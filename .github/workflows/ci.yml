@@ -6,6 +6,10 @@ on:
     paths: ['tools/**', 'package.json', 'package-lock.json', '.github/**']
   push:
     branches: [main]
+    # Same paths as pull_request (4hum-ai/jawb#544): a listing merged to main
+    # changes nothing these tests read; check.yml judged it on its PR, and
+    # index.yml and pages.yml re-check every listing after the merge.
+    paths: ['tools/**', 'package.json', 'package-lock.json', '.github/**']
 
 permissions:
   contents: read

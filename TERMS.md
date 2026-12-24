@@ -1,6 +1,6 @@
 # jawb Hub listing terms
 
-Version 1.3, published 2026-12-24 and effective 2027-01-23 under section 6
+Version 1.3, published [DATE: set at merge] and effective [DATE: set at merge]
 (1.0: 2026-10-07; 1.1: 2026-10-21; 1.2: published 2026-12-06, effective
 2027-01-05; section 9 lists what each changed).
 These terms apply between AI For Labs Inc., which operates jawb and jawb
@@ -118,7 +118,7 @@ for anything sensitive (see SECURITY.md).
 
 ## 9. Revisions
 
-- **1.3 (published 2026-12-24, effective 2027-01-23):** names the governing
+- **1.3 (published [DATE: set at merge], effective [DATE: set at merge]):** names the governing
   law and the courts, the State of Delaware (section 7). Contact and
   Revisions move to sections 8 and 9.
 - **1.2 (published 2026-12-06, effective 2027-01-05):** names the

@@ -1,7 +1,8 @@
 # jawb Hub listing terms
 
-Version 1.2, published 2026-12-06 and effective 2027-01-05 under section 6
-(1.0: 2026-10-07; 1.1: 2026-10-21; section 8 lists what each changed).
+Version 1.3, published 2026-12-24 and effective 2027-01-23 under section 6
+(1.0: 2026-10-07; 1.1: 2026-10-21; 1.2: published 2026-12-06, effective
+2027-01-05; section 9 lists what each changed).
 These terms apply between AI For Labs Inc., which operates jawb and jawb
 Hub ("we"), and anyone who submits or maintains a listing ("you", the
 publisher). They also tell people who install a listed extension what a
@@ -102,13 +103,24 @@ change takes effect 30 days after it is published, except a change needed
 for security or legal compliance, which takes effect at once. Keeping a
 listing after a change takes effect means you accept the change.
 
-## 7. Contact
+## 7. Governing law and courts
+
+The laws of the State of Delaware, USA, govern these terms, without regard
+to its conflict-of-laws rules. The state and federal courts located in
+Delaware have exclusive jurisdiction over any dispute about these terms or
+a listing, and you and we accept that jurisdiction. This does not remove
+any right that the mandatory law of the place where you live gives you.
+
+## 8. Contact
 
 Use the "Report an extension" issue form, or a private vulnerability report
 for anything sensitive (see SECURITY.md).
 
-## 8. Revisions
+## 9. Revisions
 
+- **1.3 (published 2026-12-24, effective 2027-01-23):** names the governing
+  law and the courts, the State of Delaware (section 7). Contact and
+  Revisions move to sections 8 and 9.
 - **1.2 (published 2026-12-06, effective 2027-01-05):** names the
   operator, AI For Labs Inc. Stealth (hiding automation signals) is allowed
   when declared in the manifest and turned on by a human per profile and

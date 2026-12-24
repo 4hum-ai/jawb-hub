@@ -172,7 +172,17 @@ runner = "exec"
 The code runs on Node.js with the user's full access, so jawb installs it
 only on an approval the operating system verifies, and jawb.app marks it.
 [Code extensions](https://jawb.app/docs/extensions#code-extensions) on
-jawb.app describes the API. jawb never runs `npm install`, so build one
+jawb.app describes the API.
+
+**`tab.act` arguments are strict** from API level 132, in the jawb release
+after 0.1.3. Each verb takes only its own arguments, and an extra key, a
+wrong type or a conflicting pair is refused with `E_USAGE` instead of being
+ignored. Send only what
+[Act arguments](https://jawb.app/docs/extensions#act-arguments) lists. The
+Hub's checks do not run your code, so test these calls yourself against a
+`jawbd` at level 132 or later.
+
+jawb never runs `npm install`, so build one
 bundle that carries its own dependencies (esbuild, Rollup or tsup). The Hub
 refuses a package, as jawb does, that:
 
